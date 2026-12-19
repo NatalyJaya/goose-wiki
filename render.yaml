@@ -19,6 +19,32 @@ services:
       - key: WIKI_ADMIN_PASSWORD
         sync: false
 
+  - type: web
+    name: goose-wiki
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /_api/sites/current
+    autoDeployTrigger: commit
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: goose-wiki-preview-db
+          property: connectionString
+      - key: WIKI_ADMIN_EMAIL
+        fromService:
+          name: goose-wiki-preview
+          type: web
+          envVarKey: WIKI_ADMIN_EMAIL
+      - key: WIKI_ADMIN_PASSWORD
+        fromService:
+          name: goose-wiki-preview
+          type: web
+          envVarKey: WIKI_ADMIN_PASSWORD
+
 databases:
   - name: goose-wiki-preview-db
     plan: free
