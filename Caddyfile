@@ -1,0 +1,3 @@
+{$WIKI_DOMAIN} {
+    reverse_proxy wiki:3000
+}

@@ -1,0 +1,10 @@
+FROM python:3.13-slim AS markdown
+RUN pip install --no-cache-dir --target /sync-deps Markdown==3.11.4
+
+FROM ghcr.io/requarks/wiki:3.10.0
+COPY --from=markdown /sync-deps /opt/wiki-sync-deps
+COPY scripts/sync-content.py scripts/render-start.sh /app/
+COPY contenido /app/contenido
+ENV PYTHONPATH=/opt/wiki-sync-deps WIKI_BASE_URL=http://127.0.0.1:3000
+EXPOSE 3000
+CMD ["sh", "/app/render-start.sh"]

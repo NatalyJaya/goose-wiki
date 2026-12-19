@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: wiki
+      POSTGRES_USER: wikijs
+      POSTGRES_PASSWORD: ${WIKI_DB_PASSWORD:?Configura WIKI_DB_PASSWORD en .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "wikijs", "-d", "wiki"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  wiki:
+    image: ghcr.io/requarks/wiki:3.10.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL:?Configura WIKI_ADMIN_EMAIL en .env}
+      ADMIN_PASS: ${WIKI_ADMIN_PASSWORD:?Configura WIKI_ADMIN_PASSWORD en .env}
+      DB_HOST: db
+      DB_NAME: wiki
+      DB_USER: wikijs
+      DB_PASS: ${WIKI_DB_PASSWORD:?Configura WIKI_DB_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:${WIKI_HTTP_PORT:-8080}:3000"
+    restart: unless-stopped
+
+  sync:
+    build: ./scripts
+    profiles: ["sync"]
+    depends_on:
+      - wiki
+    environment:
+      WIKI_BASE_URL: http://wiki:3000
+      WIKI_ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL:?Configura WIKI_ADMIN_EMAIL en .env}
+      WIKI_ADMIN_PASSWORD: ${WIKI_ADMIN_PASSWORD:?Configura WIKI_ADMIN_PASSWORD en .env}
+    volumes:
+      - ./contenido:/app/contenido:ro
+
+volumes:
+  db-data:
