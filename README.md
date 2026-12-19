@@ -90,7 +90,7 @@ El trabajo de CD copia los archivos de configuración al servidor, actualiza los
 
 ## Despliegue provisional en Render
 
-El [Blueprint](render.yaml) define un servicio web gratuito y una base de datos PostgreSQL 18 gratuita en Frankfurt. Usa [Dockerfile.render](Dockerfile.render) para ejecutar Wiki.js y sincronizar `contenido/` durante cada arranque. Render proporciona la URL pública con HTTPS.
+El [Blueprint](render.yaml) define un servicio web gratuito y una base de datos PostgreSQL 18 gratuita en Frankfurt. Usa [Dockerfile.render](Dockerfile.render) para ejecutar Wiki.js y sincronizar `contenido/` durante cada arranque. La wiki provisional está disponible en [goose-wiki.onrender.com](https://goose-wiki.onrender.com/) con HTTPS.
 
 1. En Render, crea un Blueprint desde este repositorio y selecciona la rama que contiene `render.yaml`.
 2. Introduce el correo y una contraseña de administrador nueva en los campos solicitados. Render los guarda como variables de entorno.
