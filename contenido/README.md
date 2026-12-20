@@ -14,3 +14,7 @@ Goose es un agente de IA de código abierto para trabajar desde una aplicación 
 - Las **recetas** guardan instrucciones y parámetros de un flujo de trabajo en YAML para volver a ejecutarlo o compartirlo. [Guía de recetas](https://goose-docs.ai/docs/guides/recipes/session-recipes/)
 
 [Documentación oficial de Goose](https://goose-docs.ai/)
+
+---
+
+Contenido disponible bajo licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
