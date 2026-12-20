@@ -15,6 +15,10 @@ Goose es un agente de IA de código abierto para trabajar desde una aplicación 
 
 [Documentación oficial de Goose](https://goose-docs.ai/)
 
+## Espacio de trabajo
+
+- [Actv-5: Caso de estudio de Goose](/actv5)
+
 ---
 
-Contenido disponible bajo licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+<p xmlns:cc="http://creativecommons.org/ns#" xmlns:dct="http://purl.org/dc/terms/"><a property="dct:title" rel="cc:attributionURL" href="https://goose-wiki.onrender.com/">Wiki de Goose</a> está disponible bajo la licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license noopener noreferrer" target="_blank">CC BY-SA 4.0</a> <img style="height:22px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="CC"> <img style="height:22px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="BY"> <img style="height:22px;vertical-align:text-bottom;" src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="SA"></p>
