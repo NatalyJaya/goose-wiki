@@ -1,0 +1,7 @@
+*
+!Dockerfile.render
+!scripts/
+!scripts/sync-content.py
+!scripts/render-start.sh
+!contenido/
+!contenido/**

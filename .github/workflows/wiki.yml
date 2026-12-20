@@ -1,0 +1,108 @@
+name: Wiki Goose CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Preparar configuración de prueba
+        run: |
+          {
+            echo 'WIKI_ADMIN_EMAIL=admin@example.com'
+            echo "WIKI_ADMIN_PASSWORD=$(openssl rand -hex 24)"
+            echo "WIKI_DB_PASSWORD=$(openssl rand -hex 32)"
+            echo 'WIKI_DOMAIN=example.com'
+          } > .env
+      - name: Validar Docker Compose
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.production.yaml config --quiet
+      - name: Levantar Wiki.js y PostgreSQL
+        run: docker compose up -d --wait --wait-timeout 180
+      - name: Comprobar la API
+        run: bash scripts/check-api.sh
+      - name: Sincronizar Markdown y comprobar que la carga es repetible
+        run: |
+          docker compose run --rm --build sync
+          docker compose run --rm sync
+      - name: Mostrar registros si falla
+        if: failure()
+        run: docker compose logs --tail=100
+      - name: Limpiar entorno de prueba
+        if: always()
+        run: docker compose down --volumes
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: wiki-goose-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configurar conexión al servidor
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/goose_deploy
+          chmod 600 ~/.ssh/goose_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Desplegar Docker Compose por SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-zA-Z_][a-zA-Z0-9_-]*$ ]]
+          destination="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh_options=(-i ~/.ssh/goose_deploy -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          ssh "${ssh_options[@]}" "$destination" 'mkdir -p ~/goose-wiki && test -f ~/goose-wiki/.env'
+          tar -czf - compose.yaml compose.production.yaml Caddyfile scripts contenido |
+            ssh "${ssh_options[@]}" "$destination" '
+              set -eu
+              cd ~/goose-wiki
+              staging=$(mktemp -d .release.XXXXXX)
+              tar -xzf - -C "$staging"
+              cp "$staging"/compose.yaml "$staging"/compose.production.yaml "$staging"/Caddyfile .
+              for directory in scripts contenido; do
+                if [ -d "$directory" ]; then
+                  mv "$directory" "$staging/old-$directory"
+                fi
+                mv "$staging/$directory" .
+              done
+              rm -rf -- "$staging"
+            '
+          ssh "${ssh_options[@]}" "$destination" '
+            set -eu
+            cd ~/goose-wiki
+            docker compose -f compose.yaml -f compose.production.yaml pull
+            docker compose -f compose.yaml -f compose.production.yaml up -d --wait --wait-timeout 180
+            bash scripts/check-api.sh
+            docker compose -f compose.yaml -f compose.production.yaml run --rm --build sync
+          '
+      - name: Comprobar el acceso público
+        env:
+          WIKI_PUBLIC_URL: ${{ vars.WIKI_PUBLIC_URL }}
+        run: |
+          [[ "$WIKI_PUBLIC_URL" == https://* ]]
+          bash scripts/check-api.sh "$WIKI_PUBLIC_URL"

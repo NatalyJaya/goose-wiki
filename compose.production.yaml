@@ -1,0 +1,19 @@
+services:
+  caddy:
+    image: caddy:2
+    environment:
+      WIKI_DOMAIN: ${WIKI_DOMAIN:?Configura WIKI_DOMAIN en .env}
+    depends_on:
+      - wiki
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
